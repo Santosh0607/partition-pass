@@ -13,7 +13,7 @@ jobs:
       - name: Show runtime and SQLite version
         run: python3 -c 'import sys, sqlite3; print(sys.version, sqlite3.sqlite_version); assert sqlite3.sqlite_version_info >= (3, 37)'
       - name: Run core and loopback integration suite
-        run: python3 -B -m unittest -v test_reference test_uncertain test_network
+        run: python3 -B -m unittest -v test_reference test_uncertain test_network test_audit_grant
       - name: Run the ten-place demo
         run: python3 -B process_lab.py
       - name: Verify historical benchmark evidence
