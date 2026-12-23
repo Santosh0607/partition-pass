@@ -1,0 +1,26 @@
+test_above_immutable_grant_limit_is_not_sticky (test_reference.Lab.test_above_immutable_grant_limit_is_not_sticky) ... ok
+test_conflicting_install_halts_without_reset (test_reference.Lab.test_conflicting_install_halts_without_reset) ... ok
+test_gap_completeness_replay_and_conflicts (test_reference.Lab.test_gap_completeness_replay_and_conflicts) ... ok
+test_missing_install_no_sticky_result_and_ownership (test_reference.Lab.test_missing_install_no_sticky_result_and_ownership) ... ok
+test_no_rollback_rebootstrap (test_reference.Lab.test_no_rollback_rebootstrap) ... ok
+test_numeric_boundary_and_sql_subtype_guards (test_reference.Lab.test_numeric_boundary_and_sql_subtype_guards) ... ok
+test_process_interruptions_six_mutations_before_and_after (test_reference.Lab.test_process_interruptions_six_mutations_before_and_after) ... ok
+test_scope_command_receipts_and_sticky_denial (test_reference.Lab.test_scope_command_receipts_and_sticky_denial) ... ok
+test_sequence_width_seeded_valid_numeric_prefix_only (test_reference.Lab.test_sequence_width_seeded_valid_numeric_prefix_only) ... ok
+test_small_grant_all_units_and_close (test_reference.Lab.test_small_grant_all_units_and_close) ... ok
+test_two_coordinator_connections_one_right_lost_reply_and_regrant (test_reference.Lab.test_two_coordinator_connections_one_right_lost_reply_and_regrant) ... ok
+test_two_edge_connections_last_unit_spend_and_seal (test_reference.Lab.test_two_edge_connections_last_unit_spend_and_seal) ... ok
+test_close_credit_resolves_from_same_intact_authority_after_ambiguous_commit (test_uncertain.Ambiguous.test_close_credit_resolves_from_same_intact_authority_after_ambiguous_commit) ... ok
+test_issue_resolves_from_same_intact_authority_after_ambiguous_commit (test_uncertain.Ambiguous.test_issue_resolves_from_same_intact_authority_after_ambiguous_commit) ... ok
+test_live_http_reply_loss_with_restart_then_regrant (test_network.EndToEnd.test_live_http_reply_loss_with_restart_then_regrant) ... ok
+test_bad_oversize_stdio_line_then_valid_command (test_network.ProcessTransport.test_bad_oversize_stdio_line_then_valid_command) ... ok
+test_budgeted_sync_and_replay (test_network.ProcessTransport.test_budgeted_sync_and_replay) ... ok
+test_edge_bound_submit_and_recoverable_gap (test_network.ProcessTransport.test_edge_bound_submit_and_recoverable_gap) ... ok
+test_edge_schema_and_correct_same_id (test_network.ProcessTransport.test_edge_schema_and_correct_same_id) ... ok
+test_http_input_contract_failures_do_not_mutate (test_network.ProcessTransport.test_http_input_contract_failures_do_not_mutate) ... ok
+test_three_real_processes_different_files_and_offline (test_network.ProcessTransport.test_three_real_processes_different_files_and_offline) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 6.639s
+
+OK

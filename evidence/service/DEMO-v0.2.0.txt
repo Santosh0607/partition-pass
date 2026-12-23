@@ -1,0 +1,4 @@
+Coordinator stopped: A accepted six, refused a seventh; B spent two and sealed.
+B restarted with its outbox. Delivering close first returned GAP(1); no capacity released.
+Close committed, then its actual HTTP reply was dropped. Retry kept free at two.
+After regrant and sync: accepted/confirmed = 10, coordinator free = 0.

@@ -1,0 +1,123 @@
+{
+  "status": "PASS",
+  "probe": [
+    {
+      "check": "three distinct live processes",
+      "result": "passed"
+    },
+    {
+      "check": "three distinct database files",
+      "result": "passed"
+    },
+    {
+      "check": "kernel reports test coordinator listens only on IPv4 loopback at its port",
+      "result": "passed"
+    },
+    {
+      "check": "HTTP 4097-byte otherwise valid request rejected",
+      "result": "passed"
+    },
+    {
+      "check": "rejected large request left all three rights free",
+      "result": "passed"
+    },
+    {
+      "check": "boolean quantity refused instead of coerced",
+      "result": "passed"
+    },
+    {
+      "check": "malformed command stored no receipt",
+      "result": "passed"
+    },
+    {
+      "check": "4096-byte body accepted with original command ID",
+      "result": "passed"
+    },
+    {
+      "check": "successful issue debits exactly once",
+      "result": "passed"
+    },
+    {
+      "check": "issue replay stable including grant identity",
+      "result": "passed"
+    },
+    {
+      "check": "install in independent A process",
+      "result": "passed"
+    },
+    {
+      "check": "stdio 4097-byte payload rejected with one response",
+      "result": "passed"
+    },
+    {
+      "check": "next 4096-byte stdio payload accepted",
+      "result": "passed"
+    },
+    {
+      "check": "first local spend accepted",
+      "result": "passed"
+    },
+    {
+      "check": "second distinct one-unit spend recorded",
+      "result": "passed"
+    },
+    {
+      "check": "one unit sealed for later return",
+      "result": "passed"
+    },
+    {
+      "check": "out-of-order close reports expected event one",
+      "result": "passed"
+    },
+    {
+      "check": "no refund on early close",
+      "result": "passed"
+    },
+    {
+      "check": "first authority confirmation",
+      "result": "passed"
+    },
+    {
+      "check": "close still refuses incomplete prefix two",
+      "result": "passed"
+    },
+    {
+      "check": "SPEND duplicate receives immutable first ACK",
+      "result": "passed"
+    },
+    {
+      "check": "second equal quantity with new command is not deduplicated",
+      "result": "passed"
+    },
+    {
+      "check": "completed prefix releases exactly one right",
+      "result": "passed"
+    },
+    {
+      "check": "reconciled balance and verified spend",
+      "result": "passed"
+    },
+    {
+      "check": "old SPEND ACK stable after settlement and restart",
+      "result": "passed"
+    },
+    {
+      "check": "terminal ACK stable after restart",
+      "result": "passed"
+    },
+    {
+      "check": "duplicate close did not re-credit",
+      "result": "passed"
+    }
+  ],
+  "count": 27,
+  "transport": "HTTP 127.0.0.1 + two stdio edge workers",
+  "kernel_listener": [
+    "127.0.0.1"
+  ],
+  "final": {
+    "free": 1,
+    "confirmed": 2,
+    "capacity": 3
+  }
+}
