@@ -9,6 +9,8 @@ python3 -B benchmarks/audit.py benchmarks/disk-bench-results.json benchmarks/ben
 python3 -B benchmarks/summarize.py benchmarks/disk-bench-results.json
 ```
 
+The audit requires one row for each declared repeat, desk count (2, 8, 32), and demand pattern (balanced or skewed). Rows may arrive in any order. It checks trial identities and lengths, not whether the seed or workload labels accurately describe how a report was generated. Test these coverage checks with `python3 -B -m unittest test_benchmark_audit`.
+
 Raw [ext4](disk-bench-results.json) and [tmpfs](bench-results.json) results contain the demand arrays, dispositions, seeds and per-call latency. The [benchmark driver](../benchmark.py) pins the exact original core module digest. To run a fresh trial on a disk-backed directory you control:
 
 ```sh
