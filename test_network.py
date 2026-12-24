@@ -3,12 +3,19 @@ import contextlib
 import http.client
 import io
 import json
+import os
+import signal
+import sqlite3
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from process_lab import Lab,example
-from service import LOOP, MAX_BODY
+from unittest.mock import patch
+
+from partition_pass import Authority, Edge
+from process_lab import Child, Lab, example
+from service import LOOP, MAX_BODY, Server, TransportError, init_lab, post, serve
 
 
 class ProcessTransport(unittest.TestCase):
@@ -93,5 +100,89 @@ class EndToEnd(unittest.TestCase):
         output=io.StringIO()
         with contextlib.redirect_stdout(output):example()
         self.assertIn("accepted/confirmed = 10, coordinator free = 0",output.getvalue())
+
+def _serve_one_doomed_close(db, phase):
+    """Private child process only; no fault injection exposed to HTTP clients."""
+    def die(witness):
+        print(json.dumps(witness), flush=True)
+        os.kill(os.getpid(), signal.SIGKILL)
+        raise AssertionError("SIGKILL returned")
+
+    if phase == "before":
+        normal_db = Authority.db
+
+        @contextlib.contextmanager
+        def at_commit(owner, write=False):
+            with normal_db(owner, write) as tx:
+                yield tx
+                if write:
+                    # This connection sees the CLOSE entry, but has not committed.
+                    n = tx.execute("SELECT count(*) FROM journal WHERE kind='APPLY_CLOSE'").fetchone()[0]
+                    die({"inside_transaction": tx.in_transaction, "close_entries": n})
+
+        with patch.object(Authority, "db", at_commit):
+            serve(db, 0)
+    elif phase == "after":
+        class BeforeHTTPReply(Server):
+            def emit_reply(self, path, result):
+                if path == "/v1/submit/B" and result.get("code") == "SETTLED":
+                    die({"undelivered_ack": result})
+                return super().emit_reply(path, result)
+
+        serve(db, 0, BeforeHTTPReply)
+    else:
+        raise ValueError("unknown test boundary")
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux process-kill regression")
+class CloseCrashReplay(unittest.TestCase):
+    def test_unacknowledged_close_either_side_of_commit(self):
+        # Same client error, two different durable states. Neither allows a second credit.
+        for phase in ("before", "after"):
+            with self.subTest(phase=phase), TemporaryDirectory() as tmp, contextlib.ExitStack() as jobs:
+                root = Path(tmp) / "lab"
+                init_lab(root, capacity=3)
+                db = root / "authority.sqlite"
+                h, edge = Authority(db), Edge(root / "B.sqlite")
+                envelope = h.issue("workshop", "B", 3, "issue")["grant"]
+                g = envelope["grant"]
+                edge.install(envelope)
+                edge.spend(g, 1, "spend")
+                edge.seal(g, "close")
+                spend, close = edge.events(g)
+                self.assertEqual(h.submit("B", spend)["code"], "APPLIED")
+                ack = {"code": "SETTLED", "grant": g, "edge": "B", "seq": 2,
+                       "command": "close", "returned": 2}
+
+                child = Child("-c", "from test_network import _serve_one_doomed_close as run;"
+                              " import sys; run(*sys.argv[1:])", db, phase)
+                jobs.callback(child.stop)
+                with self.assertRaisesRegex(TransportError, "^NO_CONFIRMED_REPLY$"):
+                    post(child.ready["port"], "/v1/submit/B", {"event": close})
+                self.assertEqual(child.p.wait(timeout=8), -signal.SIGKILL)
+                self.assertEqual(child.read(), {"inside_transaction": True, "close_entries": 1}
+                                 if phase == "before" else {"undelivered_ack": ack})
+
+                # An ordinary server on the same intact database, before any retry.
+                restarted = Child("service.py", "serve", db, "--port", 0)
+                jobs.callback(restarted.stop)
+                port = restarted.ready["port"]
+
+                def state():
+                    r = post(port, "/v1/progress", {"grant": g})
+                    free = post(port, "/v1/pool", {"pool": "workshop"})["free"]
+                    return r["phase"], r["seq"], r["used"], r["returned"], free
+
+                open_state = ("OPEN", 1, 1, 0, 0)
+                settled = ("SETTLED", 2, 1, 2, 2)
+                self.assertEqual(state(), open_state if phase == "before" else settled)
+                for _ in range(2):
+                    self.assertEqual(post(port, "/v1/submit/B", {"event": close}), ack)
+                    self.assertEqual(state(), settled)
+                with contextlib.closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
+                    for table, kind in (("events", "CLOSE"), ("journal", "APPLY_CLOSE")):
+                        count, = conn.execute(f"SELECT count(*) FROM {table} WHERE kind=?", (kind,)).fetchone()
+                        self.assertEqual(count, 1, table)
+
 
 if __name__=="__main__":unittest.main(verbosity=2)
