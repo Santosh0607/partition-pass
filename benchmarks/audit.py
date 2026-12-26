@@ -5,8 +5,33 @@ from pathlib import Path
 import sys
 
 
+def check_coverage(raw):
+    """Require exactly the trials promised by the benchmark's v1 arguments."""
+    if raw.get("format") != "partition-pass-bench/v1":
+        raise ValueError("unsupported benchmark format")
+    repeats = raw["arguments"]["repeats"]
+    attempts = raw["arguments"]["attempts"]
+    if type(repeats) is not int or not 1 <= repeats <= 5:
+        raise ValueError("invalid declared repeat count")
+    if type(attempts) is not int or attempts not in range(160, 5121, 160):
+        raise ValueError("invalid declared attempt count")
+    remaining = {(i, n, mode) for i in range(1, repeats + 1)
+                 for n in (2, 8, 32) for mode in ("balanced", "skew80")}
+    for run in raw["runs"]:
+        trial = (run["repeat"], run["edges"], run["demand"])
+        if (type(trial[0]) is not int or type(trial[1]) is not int
+                or type(trial[2]) is not str or trial not in remaining):
+            raise ValueError("unexpected or repeated benchmark trial")
+        if type(run["attempts"]) is not int or run["attempts"] != attempts:
+            raise ValueError("trial length differs from declared attempts")
+        remaining.remove(trial)
+    if remaining:
+        raise ValueError(f"missing {len(remaining)} declared benchmark trial(s)")
+
+
 def audit(path):
     raw=json.loads(Path(path).read_text())
+    check_coverage(raw)
     for r in raw["runs"]:
         v=r["raw"]; stock=[r["equal_per_edge"]]*r["edges"]; n=r["attempts"]
         assert r["capacity"]==sum(stock)

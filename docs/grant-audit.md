@@ -66,3 +66,5 @@ For a repeatable snapshot, use SQLite's backup facility, and keep its provenance
 and observation time.
 
 Run the CLI regression cases with `python3 -B -m unittest -v test_audit_grant`.
+
+For a [same-desk booking](bundle-v2.md), inspect each grant separately. A booking can commit both local spends even though only one of the two streams has reached the coordinator. Matching one grant does not confirm a whole booking, and matching both separate snapshots is not an atomic remote receipt.

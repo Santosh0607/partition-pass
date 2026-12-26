@@ -65,6 +65,42 @@ class GrantAudit(unittest.TestCase):
         self.assertEqual(r["desk"]["status"], "not_provided")
         self.assertEqual(r["authority"]["confirmed_spent"], 0)
 
+    def test_two_quota_booking_can_confirm_one_grant_at_a_time(self):
+        from bundle_v2 import BundleEdgeV2
+        self.a = Authority.create(self.dir / "two-pools", {"hall": 5, "workshop": 5})
+        self.d = self.a.enroll_edge(self.dir / "two-quotas", "B")
+        grants = []
+        for pool in ("hall", "workshop"):
+            envelope = self.a.issue(pool, "B", 3, "issue-" + pool)["grant"]
+            self.d.install(envelope)
+            grants.append(envelope["grant"])
+        h, w = grants
+        api = BundleEdgeV2(self.d.path)
+        legs = [(h, 2), (w, 1)]
+        accepted = api.spend_bundle(legs, "booking")
+        self.assertEqual(accepted["code"], "BUNDLE_ACCEPTED")
+        self.assertEqual(api.spend_bundle([(h, 3), (w, 1)], "denied")["code"], "BUNDLE_DENIED")
+
+        def check(grant, diagnosis, local, confirmed):
+            self.g = grant
+            r = self.run_audit()
+            self.assertEqual((r["diagnosis"], r["desk"]["accepted_spent"],
+                              r["authority"]["confirmed_spent"]), (diagnosis, local, confirmed))
+
+        check(h, "local_spends_not_confirmed", 2, 0)
+        check(w, "local_spends_not_confirmed", 1, 0)
+        first = self.d.events(h)[0]
+        self.a.submit("B", first)
+        self.a.submit("B", first)  # lost reply, exact replay
+        check(h, "open_totals_match", 2, 2)
+        check(w, "local_spends_not_confirmed", 1, 0)
+        missing = self.run_audit(1, d=False)
+        self.assertIsNone(missing["desk"]["accepted_spent"])
+        self.assertEqual(missing["authority"]["confirmed_spent"], 0)
+        self.a.submit("B", self.d.events(w)[0])
+        check(w, "open_totals_match", 1, 1)
+        self.assertEqual(api.lookup_bundle("booking")["local_receipt"], accepted)
+
     def test_missing_authority_keeps_local_only(self):
         self.seal_after_two()
         r = self.run_audit(1, a=False)
