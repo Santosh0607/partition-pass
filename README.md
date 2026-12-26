@@ -38,6 +38,7 @@ After regrant and sync: accepted/confirmed = 10, coordinator free = 0.
 - [Evidence](evidence/README.md) contains archived output from the 21-test v0.2.0 service run, plus a separate black-box scenario with 27 assertions. It includes the commands, raw results and coverage limits.
 - [Serial benchmark](benchmarks/Partition-Pass-Ext4-Benchmark.md): when demand was balanced, all 512 places were used. When 80% of requests went to one of 32 equally funded simulated desks, only 144 places were used. The other 368 stayed safe but were unavailable where needed. The benchmark ran serially with separate SQLite files, **not** 32 networked processes. [Raw data and reproduction](benchmarks/README.md).
 - [Concurrent desk experiment](docs/concurrent-desk-lab.md) runs four independent local processes through the same 32 requests with two different distributions. Look at admissions and unused seats rather than speed.
+- [Inspect a grant without changing it](docs/grant-audit.md): compare local admissions with confirmed spend. A disconnected desk is unknown, not zero.
 - [Book two quotas at one desk](docs/bundle-v2.md): experimental Python API, local recovery, and what an older client sees.
 - [How to contribute](CONTRIBUTING.md) and [small, testable project ideas](docs/next-questions.md).
 
