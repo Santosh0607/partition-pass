@@ -151,8 +151,17 @@ def sync(edge,port,grant,budget=64):
                 grant,local["pool"],edge.owner,local["units"]):
             return {"code":"HOLD","reason":"AUTHORITY_GRANT_MISMATCH"}
         prefix=remote.get("seq");integer(prefix,0,MAX_SEQ)
-        if prefix>local["seq"] or (remote.get("phase")=="SETTLED" and local["phase"]!="SEALED"):
-            return {"code":"HOLD","reason":"INCOMPATIBLE_PREFIX"}
+        def ahead(state):
+            return prefix>state["seq"] or (remote.get("phase")=="SETTLED" and state["phase"]!="SEALED")
+        if ahead(local):
+            # Another client of this same desk can commit and sync while progress
+            # is in flight. Recheck the intact desk once, never the remote claim.
+            local=edge.state(grant)
+            if local.get("code")=="NOT_INSTALLED" or ahead(local):
+                return {"code":"HOLD","reason":"INCOMPATIBLE_PREFIX"}
+            if local["halted"]:return {"code":"HALTED"}
+            if (local["pool"],local["units"])!=(remote["pool"],remote["units"]):
+                return {"code":"HOLD","reason":"AUTHORITY_GRANT_MISMATCH"}
         # Inclusive replay of the latest server-confirmed event verifies its stable
         # acknowledgement after an uncertain response. Budget counts NEW events.
         start=max(prefix,1)

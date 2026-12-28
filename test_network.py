@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from partition_pass import Authority, Edge
 from process_lab import Child, Lab, example
-from service import LOOP, MAX_BODY, Server, TransportError, init_lab, post, serve
+from service import LOOP, MAX_BODY, Server, TransportError, init_lab, post, serve, sync
 
 
 class ProcessTransport(unittest.TestCase):
@@ -51,6 +51,50 @@ class ProcessTransport(unittest.TestCase):
         self.assertEqual([r["confirmed"] for r in reports],[1,2,3,4,4])
         self.assertEqual([r["code"] for r in reports],["MORE","MORE","MORE","SYNCED","SYNCED"])
         self.assertEqual(x.call("pool",pool="workshop")["free"],7)
+    def test_sync_when_another_client_just_confirmed_the_same_grant(self):
+        x = self.lab
+        for seal in (False, True):
+            with self.subTest(seal=seal):
+                grant = x.issue("A", 2, "issue-" + str(seal))
+                reader = Edge(x.root / "A.sqlite")
+                def interleave(port, path, req):
+                    if path == "/v1/progress":
+                        # The first client took its local snapshot. A second client
+                        # now spends and syncs the same grant on the same intact DB.
+                        suffix = str(seal)
+                        x.edge("A", "spend", grant=grant, units=1, command="s"+suffix)
+                        if seal:
+                            x.edge("A", "seal", grant=grant, command="z"+suffix)
+                        self.assertEqual(x.edge("A", "sync", grant=grant, budget=2)["code"], "SYNCED")
+                    return post(port, path, req)
+                with patch("service.post", side_effect=interleave):
+                    result = sync(reader, x.port, grant, budget=1)
+                high = 2 if seal else 1
+                self.assertEqual(result, dict(code="SYNCED", confirmed=high, as_of_local_seq=high))
+                state = x.call("progress", grant=grant)
+                self.assertEqual((state["used"], state["returned"]), (1, int(seal)))
+        # Running two sync clients did not debit a second spend or credit a second close.
+        self.assertEqual(x.call("pool", pool="workshop")["free"], 7)
+
+    def test_sync_still_holds_if_confirmed_prefix_is_ahead_of_current_desk(self):
+        x = self.lab
+        grant = x.issue("A", 2, "i")
+        reader = Edge(x.root / "A.sqlite")
+        remote = x.call("progress", grant=grant)
+        # Deliberately inconsistent remote observation. Never roll back or clone a writer.
+        cases = ({"seq": 1, "used": 1, "next": 2},
+                 {"seq": 1, "phase": "SETTLED", "returned": 2, "next": None})
+        for mismatch in cases:
+            if mismatch.get("phase") == "SETTLED":
+                # Same sequence on both sides, but an open spend is not a close.
+                self.assertEqual(reader.spend(grant, 1, "local")["code"], "ACCEPTED")
+            with self.subTest(mismatch=mismatch), patch("service.post", return_value=remote | mismatch) as send:
+                self.assertEqual(sync(reader, x.port, grant),
+                                 {"code": "HOLD", "reason": "INCOMPATIBLE_PREFIX"})
+                send.assert_called_once_with(x.port, "/v1/progress", {"grant": grant})
+        self.assertEqual([event["command"] for event in reader.events(grant)], ["local"])
+        self.assertEqual(x.call("progress", grant=grant)["seq"], 0)
+
     def test_edge_bound_submit_and_recoverable_gap(self):
         x=self.lab;g=x.issue("A",2,"i");x.edge("A","spend",grant=g,units=1,command="x")
         x.edge("A","seal",grant=g,command="z")
