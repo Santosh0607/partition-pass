@@ -69,8 +69,10 @@ def observe(path, role, grant, prefix=None):
 
 
 def diagnosis(a, d, authority_wire, desk_wire):
-    if a["status"] == "observed" and d["lineage"] is not None:
-        if a["lineage"] != d["lineage"] or a["edge"] != d["owner"]:
+    if a["status"] in ("observed", "not_found") and d["lineage"] is not None:
+        wrong_lineage = a["lineage"] != d["lineage"]
+        wrong_desk = a["status"] == "observed" and a["edge"] != d["owner"]
+        if wrong_lineage or wrong_desk:
             return "unrelated_sources"
     if a["status"] != "observed" or d["status"] != "observed":
         return "incomplete_observations"

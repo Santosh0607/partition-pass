@@ -38,6 +38,9 @@ means the arguments were wrong.
 - `null` is not zero. An omitted, unreadable, uninstalled, or wrong desk
   cannot establish local spend. A verified installed grant without spends
   *can* report 0. `mismatched_source` suppresses the unrelated desk's numbers.
+  Even if the coordinator does not recognize the grant, a different lineage rules
+  out the desk. An older same-lineage snapshot leaves the comparison incomplete
+  but preserves the local numbers.
 
 ### Interpreting `diagnosis`
 
