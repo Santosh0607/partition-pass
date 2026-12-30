@@ -147,6 +147,34 @@ class GrantAudit(unittest.TestCase):
         r = self.run_audit(1, d=self.a.path)
         self.assertEqual(r["desk"]["status"], "wrong_store")
 
+
+    def test_unrelated_authority_without_grant_does_not_show_desk_totals(self):
+        self.seal_after_two()
+        foreign = Authority.create(self.dir / "other-workshop", {"workshop": 10})
+        r = self.run_audit(1, a=foreign.path)
+        self.assertEqual(r["authority"]["status"], "not_found")
+        self.assertEqual(r["diagnosis"], "unrelated_sources")
+        self.assertEqual(r["desk"]["status"], "mismatched_source")
+        self.assertIsNone(r["desk"]["accepted_spent"])
+        self.assertIsNone(r["desk"]["sealed_unspent"])
+        self.assertIsNone(r["authority"]["confirmed_returned"])
+        self.assertEqual(self.run_audit()["desk"]["accepted_spent"], 2)
+
+    def test_same_lineage_before_issue_snapshot_preserves_local_observation(self):
+        snapshot = self.dir / "before-issue"
+        with closing(sqlite3.connect(self.a.path)) as live, closing(sqlite3.connect(snapshot)) as older:
+            live.backup(older)
+        self.envelope = self.a.issue("workshop", "B", 4, "issue-later")["grant"]
+        self.g = self.envelope["grant"]
+        self.seal_after_two()
+        r = self.run_audit(1, a=snapshot)
+        self.assertEqual(r["authority"]["status"], "not_found")
+        self.assertEqual(r["diagnosis"], "incomplete_observations")
+        self.assertEqual(r["desk"]["status"], "observed")
+        self.assertEqual(r["desk"]["accepted_spent"], 2)
+        self.assertEqual(r["desk"]["sealed_unspent"], 2)
+        self.assertIsNone(r["authority"]["confirmed_returned"])
+
     def test_divergent_boundary_matches_count_but_not_receipt(self):
         self.install()
         self.d.spend(self.g, 2, "local-event")
